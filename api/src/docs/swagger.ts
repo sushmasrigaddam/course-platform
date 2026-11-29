@@ -61,6 +61,15 @@ export const swaggerSpec = swaggerJSDoc({
             user: { $ref: '#/components/schemas/PublicUser' },
           },
         },
+        StudentProfileResponse: {
+          type: 'object',
+          required: ['message', 'user', 'summary'],
+          properties: {
+            message: { type: 'string', example: 'Profile retrieved successfully' },
+            user: { $ref: '#/components/schemas/PublicUser' },
+            summary: { $ref: '#/components/schemas/StudentCourseSummary' },
+          },
+        },
         MessageResponse: {
           type: 'object',
           required: ['message'],
@@ -240,15 +249,53 @@ export const swaggerSpec = swaggerJSDoc({
         },
         StudentCourseProgress: {
           type: 'object',
-          required: ['id', 'title', 'slug', 'totalLessons', 'completedLessons', 'progress'],
+          required: [
+            'id',
+            'title',
+            'slug',
+            'level',
+            'category',
+            'instructor',
+            'totalLessons',
+            'completedLessons',
+            'progress',
+          ],
           properties: {
             id: { type: 'integer' },
             title: { type: 'string' },
             slug: { type: 'string' },
             thumbnailUrl: { type: 'string', nullable: true },
+            level: { type: 'string' },
+            category: { allOf: [{ $ref: '#/components/schemas/Category' }], nullable: true },
+            instructor: {
+              type: 'object',
+              required: ['name'],
+              properties: { name: { type: 'string' } },
+            },
             totalLessons: { type: 'integer' },
             completedLessons: { type: 'integer' },
             progress: { type: 'integer', minimum: 0, maximum: 100 },
+          },
+        },
+        StudentCourseSummary: {
+          type: 'object',
+          required: ['enrolledCourses', 'completedLessons', 'inProgressCourses', 'completedCourses'],
+          properties: {
+            enrolledCourses: { type: 'integer', description: 'Total enrolled courses' },
+            completedLessons: { type: 'integer', description: 'Completed lessons across enrolled courses' },
+            inProgressCourses: { type: 'integer', description: 'Courses with some, but not all, lessons completed' },
+            completedCourses: { type: 'integer', description: 'Courses with all lessons completed' },
+          },
+        },
+        StudentCourseList: {
+          type: 'object',
+          required: ['courses', 'summary'],
+          properties: {
+            courses: {
+              type: 'array',
+              items: { $ref: '#/components/schemas/StudentCourseProgress' },
+            },
+            summary: { $ref: '#/components/schemas/StudentCourseSummary' },
           },
         },
       },

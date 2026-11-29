@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { authenticateUser } from '../lib/login';
 import type { userlogin } from '../types';
+import { useAuth } from './AuthProvider';
 
 type AuthFormProps = {
   mode: 'login' | 'signup';
@@ -13,6 +14,7 @@ type AuthFormProps = {
 export default function AuthForm({ mode }: AuthFormProps) {
   const isSignup = mode === 'signup';
   const router = useRouter();
+  const { signIn } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -30,7 +32,8 @@ export default function AuthForm({ mode }: AuthFormProps) {
       const result = await authenticateUser(isSignup ? 'signup' : 'login', credentials);
       localStorage.setItem('token', result.token);
       localStorage.setItem('user', JSON.stringify(result.user));
-      router.push('/dashboard/my-courses');
+      signIn(result.user);
+      router.push('/dashboard');
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : 'Authentication failed.');
     } finally {

@@ -1,10 +1,11 @@
 'use client';
 
-import { use, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Navbar from '../../../components/Navbar';
 import { CourseDetail } from '../../../lib/courses';
 import type { CourseInfo } from '../../../types';
+import { enrollCourse, getEnrolledCourse } from '../../../lib/user'
 
 export default function CourseDetails() {
     const { slug } = useParams<{ slug: string }>();
@@ -17,6 +18,11 @@ export default function CourseDetails() {
         (total, module) => total + module.lessons.reduce((moduleTotal, lesson) => moduleTotal + lesson.durationMin, 0),
         0
     ) ?? 0;
+    const [enrolled, setEnrolled] = useState(false);
+    const [isCheckingEnrollment, setIsCheckingEnrollment] = useState(false);
+    const [isEnrolling, setIsEnrolling] = useState(false);
+    const [enrollmentError, setEnrollmentError] = useState('');
+    const [enrollmentMessage, setEnrollmentMessage] = useState('');
     const apiOrigin = process.env.NEXT_PUBLIC_API_URL
         ?.replace(/\/api\/v1\/?$/, '')
         .replace(/\/+$/, '');
@@ -52,6 +58,73 @@ export default function CourseDetails() {
         if (slug) void fetchCourseDetails();
         return () => controller.abort();
     }, [slug]);
+
+    useEffect(() => {
+        const courseId = courseInfo?.id;
+        if (courseId === undefined) return;
+
+        let isCurrent = true;
+        setEnrolled(false);
+        setIsCheckingEnrollment(false);
+        setEnrollmentError('');
+        setEnrollmentMessage('');
+
+        async function checkEnrollment() {
+            if (typeof courseId !== 'number') return;
+
+            const token = localStorage.getItem('token');
+            if (!token) return;
+
+            setIsCheckingEnrollment(true);
+            try {
+                const { courses } = await getEnrolledCourse(token);
+                if (!isCurrent) return;
+
+                const isEnrolled = courses.some((course) => course.id === courseId);
+                setEnrolled(isEnrolled);
+            } catch (requestError) {
+                if (isCurrent) {
+                    setEnrollmentError(
+                        requestError instanceof Error
+                            ? requestError.message
+                            : 'Unable to check your enrollment status.'
+                    );
+                }
+            } finally {
+                if (isCurrent) setIsCheckingEnrollment(false);
+            }
+        }
+
+        void checkEnrollment();
+        return () => {
+            isCurrent = false;
+        };
+    }, [courseInfo?.id]);
+
+    async function handleEnroll() {
+        if (!courseInfo) return;
+
+        setEnrollmentError('');
+        setEnrollmentMessage('');
+        const token = localStorage.getItem('token');
+        if (!token) {
+            setEnrollmentError('Sign in to enroll in this course.');
+            return;
+        }
+
+        setIsEnrolling(true);
+        try {
+            const message = await enrollCourse(token, courseInfo.id);
+            setEnrolled(true);
+            setEnrollmentMessage(message);
+        } catch (requestError) {
+            setEnrollmentError(
+                requestError instanceof Error ? requestError.message : 'Unable to enroll in this course.'
+            );
+        } finally {
+            setIsEnrolling(false);
+        }
+    }
 
     return (
         <div className="min-h-screen bg-[#F7F6F3]">
@@ -109,7 +182,22 @@ export default function CourseDetails() {
                             </span>
                         </div>
                         <h2 className='text-lg'>{courseInfo?.price == 0 ? "Free" : `₹${courseInfo?.price}`}</h2>
-                        <button className='bg-[#5350c6] text-white text-md font-bold p-2 w-full rounded-lg'>Enroll Now</button>
+                        <button
+                            type="button"
+                            onClick={handleEnroll}
+                            disabled={loading || isCheckingEnrollment || isEnrolling || enrolled || !courseInfo}
+                            className='bg-[#5350c6] text-white text-md font-bold p-2 w-full rounded-lg disabled:cursor-not-allowed disabled:opacity-60'
+                        >
+                            {isCheckingEnrollment
+                                ? 'Checking enrollment...'
+                                : isEnrolling
+                                    ? 'Enrolling...'
+                                    : enrolled
+                                        ? 'Enrolled'
+                                        : 'Enroll Now'}
+                        </button>
+                        {enrollmentError && <p className="mt-2 text-sm text-red-600" role="alert">{enrollmentError}</p>}
+                        {enrollmentMessage && <p className="mt-2 text-sm text-green-700" role="status">{enrollmentMessage}</p>}
                         <button className='border border-black-500 w-full p-2 rounded-lg mt-3'>Start Learning</button>
                         <ul className='p-2'>
                             <li className='flex justify-between border-t py-2 border-gray-300'>Level <span className='font-bold'>{courseInfo?.level}</span></li>

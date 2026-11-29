@@ -152,7 +152,7 @@ export default function Home() {
           {!coursesLoading && !coursesError && courses.length === 0 && <p>No courses found.</p>}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 w-full py-4">
             {courses.map((course) => (
-              <CourseCard key={course.id} course={course} />
+              <CourseCard key={course.id} course={course} showPrice showProgress={false} />
             ))}
           </div>
         </div>

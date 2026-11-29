@@ -27,6 +27,19 @@ const publicUser = (user) => ({
     email: user.email,
     role: user.role.name,
 });
+function getCourseSummary(enrollments, completedLessonIds) {
+    const courseProgress = enrollments.map(({ course }) => {
+        const lessonIds = course.modules.flatMap((module) => module.lessons.map((lesson) => lesson.id));
+        const completedLessons = lessonIds.filter((lessonId) => completedLessonIds.has(lessonId)).length;
+        return { totalLessons: lessonIds.length, completedLessons };
+    });
+    return {
+        enrolledCourses: courseProgress.length,
+        completedLessons: courseProgress.reduce((total, course) => total + course.completedLessons, 0),
+        inProgressCourses: courseProgress.filter((course) => course.completedLessons > 0 && course.completedLessons < course.totalLessons).length,
+        completedCourses: courseProgress.filter((course) => course.totalLessons > 0 && course.completedLessons === course.totalLessons).length,
+    };
+}
 /**
  * @openapi
  * /profile:
@@ -41,7 +54,7 @@ const publicUser = (user) => ({
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/UserResponse'
+ *               $ref: '#/components/schemas/StudentProfileResponse'
  *       401:
  *         description: Missing or invalid token
  *       403:
@@ -50,10 +63,30 @@ const publicUser = (user) => ({
  *         description: User not found
  */
 router.get('/profile', auth_1.authenticate, (0, auth_1.requireRole)('STUDENT'), (0, auth_1.requirePermission)('read:profile'), (0, asyncHandler_1.asyncHandler)(async (req, res) => {
-    const user = await prisma_1.prisma.user.findUnique({ where: { id: req.user.id }, include: { role: true } });
+    const userId = req.user.id;
+    const [user, enrollments, progressRows] = await Promise.all([
+        prisma_1.prisma.user.findUnique({ where: { id: userId }, include: { role: true } }),
+        prisma_1.prisma.enrollment.findMany({
+            where: { userId },
+            select: {
+                course: {
+                    select: {
+                        modules: {
+                            select: { lessons: { select: { id: true } } },
+                        },
+                    },
+                },
+            },
+        }),
+        prisma_1.prisma.lessonProgress.findMany({
+            where: { userId },
+            select: { lessonId: true },
+        }),
+    ]);
     if (!user)
         return res.status(404).json({ message: 'User not found' });
-    res.json({ message: 'Profile retrieved successfully', user: publicUser(user) });
+    const summary = getCourseSummary(enrollments, new Set(progressRows.map(({ lessonId }) => lessonId)));
+    res.json({ message: 'Profile retrieved successfully', user: publicUser(user), summary });
 }));
 /**
  * @openapi
@@ -255,13 +288,11 @@ router.delete('/courses/:courseId/enroll', auth_1.authenticate, (0, auth_1.requi
  *       - bearerAuth: []
  *     responses:
  *       200:
- *         description: Enrolled courses with lesson completion progress
+ *         description: Enrolled courses with course metadata, progress, and aggregate counts
  *         content:
  *           application/json:
  *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/StudentCourseProgress'
+ *               $ref: '#/components/schemas/StudentCourseList'
  *       401:
  *         description: Missing or invalid token
  *       403:
@@ -272,7 +303,13 @@ router.get('/my-courses', auth_1.authenticate, (0, auth_1.requireRole)('STUDENT'
         where: { userId: req.user.id },
         orderBy: { enrolledAt: 'desc' },
         include: {
-            course: { include: { modules: { include: { lessons: { select: { id: true } } } } } },
+            course: {
+                include: {
+                    category: true,
+                    instructor: { select: { name: true } },
+                    modules: { include: { lessons: { select: { id: true } } } },
+                },
+            },
         },
     });
     const progressRows = await prisma_1.prisma.lessonProgress.findMany({
@@ -280,7 +317,7 @@ router.get('/my-courses', auth_1.authenticate, (0, auth_1.requireRole)('STUDENT'
         select: { lessonId: true },
     });
     const completedIds = new Set(progressRows.map((row) => row.lessonId));
-    res.json(enrollments.map(({ course }) => {
+    const courses = enrollments.map(({ course }) => {
         const lessonIds = course.modules.flatMap((module) => module.lessons.map((lesson) => lesson.id));
         const completedLessons = lessonIds.filter((lessonId) => completedIds.has(lessonId)).length;
         return {
@@ -288,11 +325,16 @@ router.get('/my-courses', auth_1.authenticate, (0, auth_1.requireRole)('STUDENT'
             title: course.title,
             slug: course.slug,
             thumbnailUrl: course.thumbnailUrl,
+            category: course.category,
+            instructor: course.instructor,
+            level: course.level,
             totalLessons: lessonIds.length,
             completedLessons,
             progress: lessonIds.length ? Math.round((completedLessons / lessonIds.length) * 100) : 0,
         };
-    }));
+    });
+    const summary = getCourseSummary(enrollments, completedIds);
+    res.json({ courses, summary });
 }));
 /**
  * @openapi

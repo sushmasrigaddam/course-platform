@@ -12,6 +12,9 @@ export type AuthUser = {
 };
 
 export type AuthResponse = {
+  ok: any;
+  status: any;
+  json(): AuthResponse[] | PromiseLike<AuthResponse[]>;
   message: string;
   token: string;
   user: AuthUser;

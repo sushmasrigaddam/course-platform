@@ -1,4 +1,4 @@
-import type { AuthResponse, userlogin } from '../types';
+import type { AuthResponse, AuthUser, userlogin } from '../types';
 
 type AuthMode = 'login' | 'signup';
 
@@ -33,9 +33,9 @@ function getErrorMessage(value: unknown): string | undefined {
 
   return undefined;
 }
+const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL;
 
 export async function authenticateUser(mode: AuthMode, credentials: userlogin): Promise<AuthResponse> {
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL;
   if (!apiBaseUrl) {
     throw new Error('NEXT_PUBLIC_API_URL is not configured.');
   }
@@ -63,4 +63,48 @@ export async function authenticateUser(mode: AuthMode, credentials: userlogin): 
   }
 
   return responseBody;
+}
+
+export async function authUser(token: string): Promise<AuthUser> {
+  if (!apiBaseUrl) {
+    throw new Error('NEXT_PUBLIC_API_URL is not configured.');
+  }
+
+  const response = await fetch(`${apiBaseUrl.replace(/\/+$/, '')}/auth/me`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  let responseBody: unknown;
+  try {
+    responseBody = await response.json();
+  } catch {
+    throw new Error(`Profile API returned an invalid response (${response.status}).`);
+  }
+
+  if (!response.ok) {
+    throw new Error(getErrorMessage(responseBody) ?? `Profile request failed (${response.status}).`);
+  }
+
+  if (!isRecord(responseBody) || !isRecord(responseBody.user)) {
+    throw new Error('Profile API returned an unexpected response.');
+  }
+
+  const user = responseBody.user;
+  if (
+    typeof user.id !== 'number' ||
+    typeof user.name !== 'string' ||
+    typeof user.email !== 'string' ||
+    typeof user.role !== 'string'
+  ) {
+    throw new Error('Profile API returned an unexpected response.');
+  }
+
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+  };
 }

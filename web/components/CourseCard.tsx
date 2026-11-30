@@ -59,7 +59,7 @@ export function CourseCard({ course, showPrice = true, showProgress = false }: C
             <div className={`flex items-center ${showPrice && course.price != null || showProgress ? 'justify-between' : 'justify-end'}`}>
                 {showProgress && progress !== null && (
                     <div className="mb-4">
-                        <p className="mt-1 text-sm text-gray-600">{progress}% <span className='text-semibold text-md'> {progress==0?"":"Done"}</span></p>
+                        <p className="mt-1 text-sm text-gray-600">{progress}% <span className='text-semibold text-md'> {progress == 0 ? "" : "Done"}</span></p>
                     </div>
                 )}
                 {showPrice && course.price != null ? (
@@ -67,7 +67,7 @@ export function CourseCard({ course, showPrice = true, showProgress = false }: C
                         {course.price === 0 || course.price === '0' ? 'Free' : `₹ ${course.price}`}
                     </span>
                 ) : null}
-                <Link href={`/courses/${course.slug}`} className="bg-[#3B38D0] text-white font-semibold text-sm py-1 px-4 rounded ml-2">
+                <Link href={showProgress ? `dashboard/courses/${course.slug}` : `/courses/${course.slug}`} className="bg-[#3B38D0] text-white font-semibold text-sm py-1 px-4 rounded ml-2">
                     {showProgress
                         ? (progress === 0 ? 'Start Learning' : 'Continue Learning')
                         : 'View Course'}

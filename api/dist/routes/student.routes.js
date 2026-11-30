@@ -353,6 +353,10 @@ router.get('/my-courses', auth_1.authenticate, (0, auth_1.requireRole)('STUDENT'
  *     responses:
  *       200:
  *         description: Course curriculum including full lesson content
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/CourseLearnResponse'
  *       400:
  *         description: Invalid course id
  *       401:
@@ -370,6 +374,8 @@ router.get('/courses/:courseId/learn', auth_1.authenticate, (0, auth_1.requireRo
     const course = await prisma_1.prisma.course.findUnique({
         where: { id: courseId },
         include: {
+            category: true,
+            instructor: { select: { name: true } },
             sections: { orderBy: { position: 'asc' } },
             modules: {
                 orderBy: { position: 'asc' },
@@ -385,7 +391,16 @@ router.get('/courses/:courseId/learn', auth_1.authenticate, (0, auth_1.requireRo
     });
     if (!enrollment)
         return res.status(403).json({ message: 'You are not enrolled in this course' });
-    res.json(course);
+    const lessonIds = course.modules.flatMap((module) => module.lessons.map((lesson) => lesson.id));
+    const totalLessons = lessonIds.length;
+    const completedLessons = await prisma_1.prisma.lessonProgress.count({
+        where: {
+            userId: req.user.id,
+            lessonId: { in: lessonIds },
+        },
+    });
+    const progress = totalLessons ? Math.round((completedLessons / totalLessons) * 100) : 0;
+    res.json({ ...course, totalLessons, completedLessons, progress });
 }));
 /**
  * @openapi

@@ -301,6 +301,54 @@ exports.swaggerSpec = (0, swagger_jsdoc_1.default)({
                         summary: { $ref: '#/components/schemas/StudentCourseSummary' },
                     },
                 },
+                CourseLearnResponse: {
+                    allOf: [
+                        { $ref: '#/components/schemas/CourseRecord' },
+                        {
+                            type: 'object',
+                            required: ['totalLessons', 'completedLessons', 'progress', 'sections', 'modules'],
+                            properties: {
+                                totalLessons: { type: 'integer', minimum: 0 },
+                                completedLessons: { type: 'integer', minimum: 0 },
+                                progress: {
+                                    type: 'integer',
+                                    minimum: 0,
+                                    maximum: 100,
+                                    description: 'Completed lesson percentage, rounded to the nearest whole number',
+                                },
+                                sections: {
+                                    type: 'array',
+                                    items: { $ref: '#/components/schemas/Section' },
+                                },
+                                modules: {
+                                    type: 'array',
+                                    items: {
+                                        type: 'object',
+                                        properties: {
+                                            id: { type: 'integer' },
+                                            title: { type: 'string' },
+                                            position: { type: 'integer' },
+                                            lessons: {
+                                                type: 'array',
+                                                items: {
+                                                    type: 'object',
+                                                    properties: {
+                                                        id: { type: 'integer' },
+                                                        title: { type: 'string' },
+                                                        content: { type: 'string' },
+                                                        videoUrl: { type: 'string', nullable: true },
+                                                        durationMin: { type: 'integer' },
+                                                        position: { type: 'integer' },
+                                                    },
+                                                },
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    ],
+                },
             },
         },
     },

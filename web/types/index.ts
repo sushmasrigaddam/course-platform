@@ -20,6 +20,37 @@ export type AuthResponse = {
   user: AuthUser;
 };
 
+export type EnrolledCourse = {
+  id: number;
+  title: string;
+  slug: string;
+  thumbnailUrl: string | null;
+  level: string;
+  category: { id: number; name: string; slug: string } | null;
+  instructor: { name: string };
+  totalLessons: number;
+  completedLessons: number;
+  progress: number;
+};
+
+export type EnrolledCourseSummary = {
+  enrolledCourses: number;
+  completedLessons: number;
+  inProgressCourses: number;
+  completedCourses: number;
+};
+
+export type EnrolledCoursesResponse = {
+  courses: EnrolledCourse[];
+  summary: EnrolledCourseSummary;
+};
+
+export type StudentProfileResponse = {
+  message: string;
+  user: AuthUser;
+  summary: EnrolledCourseSummary;
+};
+
 export type CourseQuery = {
   q?: string;
   category?: string;
@@ -55,11 +86,14 @@ export type CourseInfo = {
   level: string;
   price: number | string;
   thumbnailUrl: string | null;
-  status: 'PUBLISHED';
+  status: 'DRAFT' | 'PUBLISHED';
   categoryId: number | null;
   instructorId: number;
   createdAt: string;
   updatedAt: string;
+  completedLessons?: number;
+  totalLessons?: number;
+  progress?: number;
   category: {
     id: number;
     name: string;
@@ -84,6 +118,15 @@ export type CourseInfo = {
       title: string;
       durationMin: number;
       position: number;
+      content?: string;
+      videoUrl?: string | null;
     }>;
   }>;
+};
+
+export type CourseLearningInfo = CourseInfo & {
+  totalLessons: number;
+  completedLessons: number;
+  progress: number;
+  completedLessonIds: number[];
 };

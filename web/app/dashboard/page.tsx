@@ -6,10 +6,8 @@ import { useAuth } from "@/components/AuthProvider";
 import {
     getEnrolledCourse,
     getProfile,
-    type EnrolledCourse,
-    type EnrolledCourseSummary,
 } from "@/lib/user";
-import type { AuthUser } from "@/types";
+import type { AuthUser, EnrolledCourse, EnrolledCourseSummary } from "@/types";
 import { CourseCard } from "@/components/CourseCard";
 
 export default function Dashboard() {

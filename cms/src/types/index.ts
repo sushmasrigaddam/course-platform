@@ -130,3 +130,19 @@ export type CourseLearningInfo = CourseInfo & {
   progress: number;
   completedLessonIds: number[];
 };
+
+export type Stats = {
+  courses: number;
+  published: number;
+  drafts: number;
+  students: number;
+  enrollments: number;
+  usersByRole: Array<{
+    role: string;
+    count: number;
+  }>;
+  usersByCourse: Array<{
+    course: string;
+    count: number;
+  }>;
+};

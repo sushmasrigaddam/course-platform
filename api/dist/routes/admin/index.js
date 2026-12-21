@@ -34,20 +34,48 @@ router.use(users_routes_1.default);
  *       - bearerAuth: []
  *     responses:
  *       200:
- *         description: Counts of courses, students, and enrollments
+ *         description: Counts of courses, students, enrollments, users by role, and users by course
  *       401:
  *         description: Missing or invalid token
  *       403:
  *         description: Admin role required
  */
 router.get('/stats', (0, auth_1.requireRole)('ADMIN'), (0, auth_1.requirePermission)('read:stats'), (0, asyncHandler_1.asyncHandler)(async (_req, res) => {
-    const [courses, published, students, enrollments] = await Promise.all([
+    const [courses, published, students, enrollments, roles, courseRecords] = await Promise.all([
         prisma_1.prisma.course.count(),
         prisma_1.prisma.course.count({ where: { status: 'PUBLISHED' } }),
         prisma_1.prisma.user.count({ where: { role: { name: 'STUDENT' } } }),
         prisma_1.prisma.enrollment.count(),
+        prisma_1.prisma.role.findMany({
+            orderBy: { name: 'asc' },
+            select: {
+                name: true,
+                _count: { select: { users: true } },
+            },
+        }),
+        prisma_1.prisma.course.findMany({
+            orderBy: { title: 'asc' },
+            select: {
+                title: true,
+                _count: { select: { enrollments: true } },
+            },
+        }),
     ]);
-    res.json({ courses, published, drafts: courses - published, students, enrollments });
+    res.json({
+        courses,
+        published,
+        drafts: courses - published,
+        students,
+        enrollments,
+        usersByRole: roles.map((role) => ({
+            role: role.name,
+            count: role._count.users,
+        })),
+        usersByCourse: courseRecords.map((course) => ({
+            course: course.title,
+            count: course._count.enrollments,
+        })),
+    });
 }));
 /**
  * @openapi

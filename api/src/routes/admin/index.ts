@@ -33,7 +33,7 @@ router.use(usersRoutes);
  *       - bearerAuth: []
  *     responses:
  *       200:
- *         description: Counts of courses, students, and enrollments
+ *         description: Counts of courses, students, enrollments, users by role, and users by course
  *       401:
  *         description: Missing or invalid token
  *       403:
@@ -44,13 +44,41 @@ router.get(
   requireRole('ADMIN'),
   requirePermission('read:stats'),
   asyncHandler(async (_req, res) => {
-    const [courses, published, students, enrollments] = await Promise.all([
+    const [courses, published, students, enrollments, roles, courseRecords] = await Promise.all([
       prisma.course.count(),
       prisma.course.count({ where: { status: 'PUBLISHED' } }),
       prisma.user.count({ where: { role: { name: 'STUDENT' } } }),
       prisma.enrollment.count(),
+      prisma.role.findMany({
+        orderBy: { name: 'asc' },
+        select: {
+          name: true,
+          _count: { select: { users: true } },
+        },
+      }),
+      prisma.course.findMany({
+        orderBy: { title: 'asc' },
+        select: {
+          title: true,
+          _count: { select: { enrollments: true } },
+        },
+      }),
     ]);
-    res.json({ courses, published, drafts: courses - published, students, enrollments });
+    res.json({
+      courses,
+      published,
+      drafts: courses - published,
+      students,
+      enrollments,
+      usersByRole: roles.map((role) => ({
+        role: role.name,
+        count: role._count.users,
+      })),
+      usersByCourse: courseRecords.map((course) => ({
+        course: course.title,
+        count: course._count.enrollments,
+      })),
+    });
   })
 );
 

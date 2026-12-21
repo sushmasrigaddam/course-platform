@@ -24,8 +24,8 @@ export default function Navbar() {
     ];
 
     return (
-        <aside className="flex min-h-screen w-full flex-col bg-white border-r border-gray-200 px-4 py-6">
-            <div className="text-blue-900 font-bold text-2xl px-2">Learnly CMS</div>
+        <aside className="flex min-h-screen w-full flex-col bg-black text-white border-r border-gray-200 px-4 py-6">
+            <div className="text-white font-bold text-2xl px-2">Learnly CMS</div>
             <nav className="mt-8 space-y-1" aria-label="CMS navigation">
                 {!isLoading && user ? navItems.map((item) => {
                         const isActive = item.href === "/dashboard"
@@ -39,8 +39,8 @@ export default function Navbar() {
                                 href={item.href}
                                 className={`flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
                                     isActive
-                                        ? "bg-[#3B38D0] text-white"
-                                        : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                                        ? "bg-[#3B38D0] text-white font-bold"
+                                        : "text-white hover:bg-gray-100 hover:text-gray-900"
                                 }`}
                                 aria-current={isActive ? "page" : undefined}
                             >
@@ -51,7 +51,7 @@ export default function Navbar() {
                     }) : (
                     <Link
                         href="/"
-                        className="block rounded-lg px-3 py-3 text-sm font-medium text-gray-600 hover:bg-gray-100"
+                        className="block rounded-lg px-3 py-3 text-sm font-medium text-white hover:bg-gray-100"
                     >
                         Sign in
                     </Link>
@@ -62,8 +62,8 @@ export default function Navbar() {
                 <div className="mt-auto border-t border-gray-200 pt-4">
                     <div className="px-2 pb-3">
                         <p className="text-xs text-gray-500">Signed in as</p>
-                        <p className="mt-1 truncate text-sm font-semibold text-gray-900">{user.name}</p>
-                        <p className="text-xs capitalize text-gray-500">{user.role}</p>
+                        <p className="mt-1 truncate text-md font-semibold text-white">{user.name}</p>
+                        <p className="text-xs capitalize text-white-500">{user.role}</p>
                     </div>
                     <button
                         type="button"

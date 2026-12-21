@@ -12,7 +12,23 @@ import studentRoutes from './routes/student.routes';
 const app = express();
 
 app.use(helmet());
-app.use(cors({ origin: (process.env.CLIENT_ORIGINS || '').split(',') }));
+
+const clientOrigins = (process.env.CLIENT_ORIGINS || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || clientOrigins.includes(origin)) {
+        callback(null, true);
+        return;
+      }
+      callback(new Error(`CORS blocked origin: ${origin}`));
+    },
+  }),
+);
 app.use(express.json());
 
 app.use(

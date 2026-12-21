@@ -1,0 +1,132 @@
+export type userlogin = {
+  email: string;
+  password: string;
+  name?: string;
+};
+
+export type AuthUser = {
+  id: number;
+  name: string;
+  email: string;
+  role: string;
+};
+
+export type AuthResponse = {
+  ok: any;
+  status: any;
+  json(): AuthResponse[] | PromiseLike<AuthResponse[]>;
+  message: string;
+  token: string;
+  user: AuthUser;
+};
+
+export type EnrolledCourse = {
+  id: number;
+  title: string;
+  slug: string;
+  thumbnailUrl: string | null;
+  level: string;
+  category: { id: number; name: string; slug: string } | null;
+  instructor: { name: string };
+  totalLessons: number;
+  completedLessons: number;
+  progress: number;
+};
+
+export type EnrolledCourseSummary = {
+  enrolledCourses: number;
+  completedLessons: number;
+  inProgressCourses: number;
+  completedCourses: number;
+};
+
+export type EnrolledCoursesResponse = {
+  courses: EnrolledCourse[];
+  summary: EnrolledCourseSummary;
+};
+
+export type StudentProfileResponse = {
+  message: string;
+  user: AuthUser;
+  summary: EnrolledCourseSummary;
+};
+
+export type CourseQuery = {
+  q?: string;
+  category?: string;
+  sort?: "asc" | "desc" | "newest";
+  page?: number;
+  limit?: number;
+  signal?: AbortSignal;
+};
+
+
+export type CategorySummary = { id: number; name: string; slug: string };
+export type CourseSummary = {
+  id: number;
+  title: string;
+  level: string;
+  slug: string;
+  thumbnailUrl?: string | null;
+  price: number | string;
+  category?: CategorySummary | null;
+  instructor: { name: string };
+};
+export type CoursePageResponse = {
+  items: CourseSummary[];
+  total: number;
+};
+
+
+export type CourseInfo = {
+  id: number;
+  title: string;
+  slug: string;
+  description: string;
+  level: string;
+  price: number | string;
+  thumbnailUrl: string | null;
+  status: 'DRAFT' | 'PUBLISHED';
+  categoryId: number | null;
+  instructorId: number;
+  createdAt: string;
+  updatedAt: string;
+  completedLessons?: number;
+  totalLessons?: number;
+  progress?: number;
+  category: {
+    id: number;
+    name: string;
+    slug: string;
+  } | null;
+  instructor: {
+    name: string;
+  };
+  sections: Array<{
+    id: number;
+    title: string;
+    position: number;
+    courseId: number;
+  }>;
+  modules: Array<{
+    id: number;
+    title: string;
+    position: number;
+    courseId: number;
+    lessons: Array<{
+      id: number;
+      title: string;
+      durationMin: number;
+      position: number;
+      content?: string;
+      videoUrl?: string | null;
+    }>;
+  }>;
+};
+
+export type CourseLearningInfo = CourseInfo & {
+  totalLessons: number;
+  completedLessons: number;
+  progress: number;
+  completedLessonIds: number[];
+};

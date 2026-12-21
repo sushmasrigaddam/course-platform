@@ -16,7 +16,19 @@ const admin_1 = __importDefault(require("./routes/admin"));
 const student_routes_1 = __importDefault(require("./routes/student.routes"));
 const app = (0, express_1.default)();
 app.use((0, helmet_1.default)());
-app.use((0, cors_1.default)({ origin: (process.env.CLIENT_ORIGINS || '').split(',') }));
+const clientOrigins = (process.env.CLIENT_ORIGINS || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+app.use((0, cors_1.default)({
+    origin(origin, callback) {
+        if (!origin || clientOrigins.includes(origin)) {
+            callback(null, true);
+            return;
+        }
+        callback(new Error(`CORS blocked origin: ${origin}`));
+    },
+}));
 app.use(express_1.default.json());
 app.use('/course-images', (_req, res, next) => {
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');

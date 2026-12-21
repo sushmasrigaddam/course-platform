@@ -393,14 +393,17 @@ router.get('/courses/:courseId/learn', auth_1.authenticate, (0, auth_1.requireRo
         return res.status(403).json({ message: 'You are not enrolled in this course' });
     const lessonIds = course.modules.flatMap((module) => module.lessons.map((lesson) => lesson.id));
     const totalLessons = lessonIds.length;
-    const completedLessons = await prisma_1.prisma.lessonProgress.count({
+    const completedLessonRows = await prisma_1.prisma.lessonProgress.findMany({
         where: {
             userId: req.user.id,
             lessonId: { in: lessonIds },
         },
+        select: { lessonId: true },
     });
+    const completedLessonIds = completedLessonRows.map(({ lessonId }) => lessonId);
+    const completedLessons = completedLessonIds.length;
     const progress = totalLessons ? Math.round((completedLessons / totalLessons) * 100) : 0;
-    res.json({ ...course, totalLessons, completedLessons, progress });
+    res.json({ ...course, totalLessons, completedLessons, completedLessonIds, progress });
 }));
 /**
  * @openapi

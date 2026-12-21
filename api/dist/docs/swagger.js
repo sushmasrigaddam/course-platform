@@ -306,10 +306,15 @@ exports.swaggerSpec = (0, swagger_jsdoc_1.default)({
                         { $ref: '#/components/schemas/CourseRecord' },
                         {
                             type: 'object',
-                            required: ['totalLessons', 'completedLessons', 'progress', 'sections', 'modules'],
+                            required: ['totalLessons', 'completedLessons', 'completedLessonIds', 'progress', 'sections', 'modules'],
                             properties: {
                                 totalLessons: { type: 'integer', minimum: 0 },
                                 completedLessons: { type: 'integer', minimum: 0 },
+                                completedLessonIds: {
+                                    type: 'array',
+                                    items: { type: 'integer' },
+                                    description: 'IDs of lessons the current student has completed',
+                                },
                                 progress: {
                                     type: 'integer',
                                     minimum: 0,

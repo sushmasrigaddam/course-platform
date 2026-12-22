@@ -81,6 +81,158 @@ router.get('/users/:id', (0, auth_1.requireRole)('ADMIN'), (0, auth_1.requirePer
 }));
 /**
  * @openapi
+ * /admin/enrollments:
+ *   get:
+ *     tags: [Admin - Users]
+ *     summary: List every course enrollment with user and course details
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema: { type: integer, minimum: 1, default: 1 }
+ *       - in: query
+ *         name: limit
+ *         schema: { type: integer, minimum: 1, maximum: 100, default: 10 }
+ *     responses:
+ *       200:
+ *         description: Total enrollment count and enrollment records
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/AdminEnrollmentList'
+ *       401:
+ *         description: Missing or invalid token
+ *       403:
+ *         description: Admin role or read:user permission required
+ */
+router.get('/enrollments', (0, auth_1.requireRole)('ADMIN'), (0, auth_1.requirePermission)('read:user'), (0, asyncHandler_1.asyncHandler)(async (req, res) => {
+    const page = Math.max(Number(req.query.page) || 1, 1);
+    const limit = Math.min(Math.max(Number(req.query.limit) || 10, 1), 100);
+    const [total, enrollments] = await Promise.all([
+        prisma_1.prisma.enrollment.count(),
+        prisma_1.prisma.enrollment.findMany({
+            orderBy: { enrolledAt: 'desc' },
+            skip: (page - 1) * limit,
+            take: limit,
+            select: {
+                id: true,
+                userId: true,
+                courseId: true,
+                enrolledAt: true,
+                completedAt: true,
+                user: {
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true,
+                        role: { select: { name: true } },
+                    },
+                },
+                course: {
+                    select: {
+                        id: true,
+                        title: true,
+                        slug: true,
+                        level: true,
+                        price: true,
+                        status: true,
+                        category: { select: { id: true, name: true, slug: true } },
+                        instructor: { select: { id: true, name: true, email: true } },
+                        _count: { select: { modules: true, enrollments: true } },
+                    },
+                },
+            },
+        }),
+    ]);
+    res.json({
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+        enrollments: enrollments.map((enrollment) => ({
+            ...enrollment,
+            user: {
+                ...enrollment.user,
+                role: enrollment.user.role.name,
+            },
+        })),
+    });
+}));
+/**
+ * @openapi
+ * /admin/users/{id}/enrollments:
+ *   get:
+ *     tags: [Admin - Users]
+ *     summary: List course enrollments for one user
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: User details and enrolled course details
+ *       400:
+ *         description: Invalid user id
+ *       401:
+ *         description: Missing or invalid token
+ *       403:
+ *         description: Admin role or read:user permission required
+ *       404:
+ *         description: User not found
+ */
+router.get('/users/:id/enrollments', (0, auth_1.requireRole)('ADMIN'), (0, auth_1.requirePermission)('read:user'), (0, asyncHandler_1.asyncHandler)(async (req, res) => {
+    const id = (0, permissions_1.parseId)(req.params.id);
+    if (!id)
+        return res.status(400).json({ message: 'Invalid user id' });
+    const user = await prisma_1.prisma.user.findUnique({
+        where: { id },
+        select: {
+            id: true,
+            name: true,
+            email: true,
+            role: { select: { name: true } },
+            enrollments: {
+                orderBy: { enrolledAt: 'desc' },
+                select: {
+                    id: true,
+                    enrolledAt: true,
+                    completedAt: true,
+                    course: {
+                        select: {
+                            id: true,
+                            title: true,
+                            slug: true,
+                            level: true,
+                            price: true,
+                            status: true,
+                            category: { select: { id: true, name: true, slug: true } },
+                            instructor: { select: { id: true, name: true, email: true } },
+                        },
+                    },
+                },
+            },
+        },
+    });
+    if (!user)
+        return res.status(404).json({ message: 'User not found' });
+    res.json({
+        total: user.enrollments.length,
+        user: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role.name,
+        },
+        enrollments: user.enrollments,
+    });
+}));
+/**
+ * @openapi
  * /admin/users/{id}/role:
  *   patch:
  *     tags: [Admin - Users]

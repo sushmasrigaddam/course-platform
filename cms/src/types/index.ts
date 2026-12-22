@@ -146,3 +146,40 @@ export type Stats = {
     count: number;
   }>;
 };
+
+export type AdminEnrollmentUser = {
+  id: number;
+  name: string;
+  email: string;
+  role: string;
+};
+
+export type AdminEnrollmentCourse = {
+  id: number;
+  title: string;
+  slug: string;
+  level: string;
+  price: number | string;
+  status: 'DRAFT' | 'PUBLISHED';
+  category: { id: number; name: string; slug: string } | null;
+  instructor: { id: number; name: string; email: string };
+  _count?: { modules: number; enrollments: number };
+};
+
+export type AdminEnrollment = {
+  id: number;
+  userId: number;
+  courseId: number;
+  enrolledAt: string;
+  completedAt: string | null;
+  user: AdminEnrollmentUser;
+  course: AdminEnrollmentCourse;
+};
+
+export type AdminEnrollmentList = {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  enrollments: AdminEnrollment[];
+};

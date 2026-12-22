@@ -301,6 +301,42 @@ exports.swaggerSpec = (0, swagger_jsdoc_1.default)({
                         summary: { $ref: '#/components/schemas/StudentCourseSummary' },
                     },
                 },
+                AdminEnrollment: {
+                    type: 'object',
+                    required: ['id', 'userId', 'courseId', 'enrolledAt', 'user', 'course'],
+                    properties: {
+                        id: { type: 'integer' },
+                        userId: { type: 'integer' },
+                        courseId: { type: 'integer' },
+                        enrolledAt: { type: 'string', format: 'date-time' },
+                        completedAt: { type: 'string', format: 'date-time', nullable: true },
+                        user: {
+                            type: 'object',
+                            required: ['id', 'name', 'email', 'role'],
+                            properties: {
+                                id: { type: 'integer' },
+                                name: { type: 'string' },
+                                email: { type: 'string', format: 'email' },
+                                role: { type: 'string' },
+                            },
+                        },
+                        course: { $ref: '#/components/schemas/CourseRecord' },
+                    },
+                },
+                AdminEnrollmentList: {
+                    type: 'object',
+                    required: ['total', 'page', 'limit', 'totalPages', 'enrollments'],
+                    properties: {
+                        total: { type: 'integer' },
+                        page: { type: 'integer', minimum: 1 },
+                        limit: { type: 'integer', minimum: 1, maximum: 100 },
+                        totalPages: { type: 'integer', minimum: 0 },
+                        enrollments: {
+                            type: 'array',
+                            items: { $ref: '#/components/schemas/AdminEnrollment' },
+                        },
+                    },
+                },
                 CourseLearnResponse: {
                     allOf: [
                         { $ref: '#/components/schemas/CourseRecord' },

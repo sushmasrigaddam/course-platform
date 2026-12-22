@@ -57,7 +57,10 @@ router.get(
         },
       }),
       prisma.course.findMany({
-        orderBy: { title: 'asc' },
+        orderBy: [
+          { enrollments: { _count: 'desc' } },
+          { title: 'asc' },
+        ],
         select: {
           title: true,
           _count: { select: { enrollments: true } },

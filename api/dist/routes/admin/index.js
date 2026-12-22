@@ -54,7 +54,10 @@ router.get('/stats', (0, auth_1.requireRole)('ADMIN'), (0, auth_1.requirePermiss
             },
         }),
         prisma_1.prisma.course.findMany({
-            orderBy: { title: 'asc' },
+            orderBy: [
+                { enrollments: { _count: 'desc' } },
+                { title: 'asc' },
+            ],
             select: {
                 title: true,
                 _count: { select: { enrollments: true } },

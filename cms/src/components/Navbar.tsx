@@ -9,6 +9,7 @@ import {
     BookOpen,
     Tags,
     LogOut,
+    ChartPie,
 } from 'lucide-react';
 import { useAuth } from "./AuthProvider";
 
@@ -21,10 +22,11 @@ export default function Navbar() {
         { label: "Roles & Permissions", href: "/dashboard/roles-permissions", icon: ShieldCheck },
         { label: "Course", href: "/dashboard/course", icon: BookOpen },
         { label: "Categories", href: "/dashboard/categories", icon: Tags },
+        { label: "Reports", href: "/dashboard/reports", icon: ChartPie },
     ];
 
     return (
-        <aside className="flex min-h-screen w-full flex-col bg-black text-white border-r border-gray-200 px-4 py-6">
+        <aside className="flex h-screen w-full flex-col overflow-hidden bg-black text-white border-r border-gray-200 px-4 py-6">
             <div className="text-white font-bold text-2xl px-2">Learnly CMS</div>
             <nav className="mt-8 space-y-1" aria-label="CMS navigation">
                 {!isLoading && user ? navItems.map((item) => {

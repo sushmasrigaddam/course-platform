@@ -183,3 +183,63 @@ export type AdminEnrollmentList = {
   totalPages: number;
   enrollments: AdminEnrollment[];
 };
+
+export type AdminCourse = {
+  id: number;
+  title: string;
+  slug: string;
+  description: string;
+  level: 'Beginner' | 'Intermediate' | 'Advanced';
+  price: number | string;
+  thumbnailUrl: string | null;
+  status: 'DRAFT' | 'PUBLISHED';
+  categoryId: number | null;
+  instructorId: number;
+  createdAt: string;
+  updatedAt: string;
+  category: { id: number; name: string; slug: string } | null;
+  instructor?: { id: number; name: string; email: string };
+  _count?: { enrollments: number; modules: number };
+};
+
+export type AdminCourseList = {
+  items: AdminCourse[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+};
+
+export type CourseInput = {
+  title: string;
+  description: string;
+  level: 'Beginner' | 'Intermediate' | 'Advanced';
+  price: number;
+  thumbnailUrl: string | null;
+  categoryId: number | null;
+  instructorId?: number;
+  status: 'DRAFT' | 'PUBLISHED';
+};
+
+export type AdminLesson = {
+  id: number;
+  title: string;
+  content: string;
+  videoUrl: string | null;
+  durationMin: number;
+  position: number;
+  moduleId: number;
+};
+
+export type AdminModule = {
+  id: number;
+  title: string;
+  position: number;
+  courseId: number;
+  lessons: AdminLesson[];
+};
+
+export type AdminCourseDetail = AdminCourse & {
+  sections: Array<{ id: number; title: string; position: number; courseId: number }>;
+  modules: AdminModule[];
+};

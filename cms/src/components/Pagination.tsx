@@ -3,6 +3,7 @@ type PaginationProps = {
     totalPages: number;
     total: number;
     limit: number;
+    itemLabel?: string;
     onPageChange: (page: number) => void;
 };
 
@@ -11,6 +12,7 @@ export default function Pagination({
     totalPages,
     total,
     limit,
+    itemLabel = 'courses',
     onPageChange,
 }: PaginationProps) {
     const start = total === 0 ? 0 : (page - 1) * limit + 1;
@@ -18,7 +20,7 @@ export default function Pagination({
 
     return (
         <div className="mt-3 flex items-center justify-between">
-            <p className="text-[11px] text-gray-600">Showing {start}-{end} of {total} courses</p>
+            <p className="text-[11px] text-gray-600">Showing {start}-{end} of {total} {itemLabel}</p>
             {totalPages > 1 && (
                 <div className="flex items-center gap-2">
                     <button

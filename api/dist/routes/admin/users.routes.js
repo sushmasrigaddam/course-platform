@@ -1,8 +1,12 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const client_1 = require("@prisma/client");
 const zod_1 = require("zod");
+const bcryptjs_1 = __importDefault(require("bcryptjs"));
 const prisma_1 = require("../../lib/prisma");
 const auth_1 = require("../../middleware/auth");
 const validate_1 = require("../../middleware/validate");
@@ -10,6 +14,22 @@ const asyncHandler_1 = require("../../utils/asyncHandler");
 const permissions_1 = require("./permissions");
 const router = (0, express_1.Router)();
 const roleSchema = zod_1.z.object({ role: zod_1.z.string().regex(/^[A-Z][A-Z0-9_]{1,63}$/) });
+const createUserSchema = zod_1.z.object({
+    name: zod_1.z.string().min(2),
+    email: zod_1.z.string().email(),
+    password: zod_1.z.string().min(6),
+    role: zod_1.z.enum(['ADMIN', 'INSTRUCTOR', 'STUDENT']),
+});
+const updateUserSchema = zod_1.z.object({
+    name: zod_1.z.string().min(2),
+    email: zod_1.z.string().email(),
+    role: zod_1.z.enum(['ADMIN', 'INSTRUCTOR', 'STUDENT']),
+});
+const enrollmentSchema = zod_1.z.object({
+    userId: zod_1.z.number().int().positive(),
+    courseId: zod_1.z.number().int().positive(),
+    completedAt: zod_1.z.string().datetime().nullable().optional(),
+});
 const publicUserSelect = {
     id: true,
     name: true,
@@ -43,6 +63,29 @@ router.get('/users', (0, auth_1.requireRole)('ADMIN'), (0, auth_1.requirePermiss
         select: publicUserSelect,
     });
     res.json(users.map(publicUser));
+}));
+router.post('/users', (0, auth_1.requireRole)('ADMIN'), (0, auth_1.requirePermission)('update:user_role'), (0, validate_1.validate)(createUserSchema), (0, asyncHandler_1.asyncHandler)(async (req, res) => {
+    const { name, email, password, role } = req.body;
+    const existing = await prisma_1.prisma.user.findUnique({ where: { email } });
+    if (existing)
+        return res.status(409).json({ message: 'Email is already registered' });
+    const registrationRole = await prisma_1.prisma.role.findUnique({ where: { name: role } });
+    if (!registrationRole)
+        return res.status(404).json({ message: 'Role not found' });
+    try {
+        const passwordHash = await bcryptjs_1.default.hash(password, 10);
+        const user = await prisma_1.prisma.user.create({
+            data: { name, email, passwordHash, roleId: registrationRole.id },
+            select: publicUserSelect,
+        });
+        res.status(201).json({ message: 'User created successfully', user: publicUser(user) });
+    }
+    catch (error) {
+        if (error instanceof client_1.Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+            return res.status(409).json({ message: 'Email is already registered' });
+        }
+        throw error;
+    }
 }));
 /**
  * @openapi
@@ -78,6 +121,36 @@ router.get('/users/:id', (0, auth_1.requireRole)('ADMIN'), (0, auth_1.requirePer
     if (!user)
         return res.status(404).json({ message: 'User not found' });
     res.json(publicUser(user));
+}));
+router.put('/users/:id', (0, auth_1.requireRole)('ADMIN'), (0, auth_1.requirePermission)('update:user_role'), (0, validate_1.validate)(updateUserSchema), (0, asyncHandler_1.asyncHandler)(async (req, res) => {
+    const id = (0, permissions_1.parseId)(req.params.id);
+    if (!id)
+        return res.status(400).json({ message: 'Invalid user id' });
+    const [existing, role] = await Promise.all([
+        prisma_1.prisma.user.findUnique({ where: { id } }),
+        prisma_1.prisma.role.findUnique({ where: { name: req.body.role } }),
+    ]);
+    if (!existing)
+        return res.status(404).json({ message: 'User not found' });
+    if (!role)
+        return res.status(404).json({ message: 'Role not found' });
+    if (id === req.user.id && role.name !== 'ADMIN') {
+        return res.status(409).json({ message: 'You cannot change your own admin role' });
+    }
+    try {
+        const user = await prisma_1.prisma.user.update({
+            where: { id },
+            data: { name: req.body.name, email: req.body.email, roleId: role.id },
+            select: publicUserSelect,
+        });
+        res.json({ message: 'User updated successfully', user: publicUser(user) });
+    }
+    catch (error) {
+        if (error instanceof client_1.Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+            return res.status(409).json({ message: 'Email is already registered' });
+        }
+        throw error;
+    }
 }));
 /**
  * @openapi
@@ -291,6 +364,77 @@ router.patch('/users/:id/role', (0, auth_1.requireRole)('ADMIN'), (0, auth_1.req
         select: publicUserSelect,
     });
     res.json({ message: 'User role updated successfully', user: publicUser(user) });
+}));
+router.post('/enrollments', (0, auth_1.requireRole)('ADMIN'), (0, auth_1.requirePermission)('create:enrollment'), (0, validate_1.validate)(enrollmentSchema), (0, asyncHandler_1.asyncHandler)(async (req, res) => {
+    const { userId, courseId, completedAt } = req.body;
+    const [user, course] = await Promise.all([
+        prisma_1.prisma.user.findUnique({ where: { id: userId }, select: { id: true } }),
+        prisma_1.prisma.course.findUnique({ where: { id: courseId }, select: { id: true } }),
+    ]);
+    if (!user)
+        return res.status(404).json({ message: 'User not found' });
+    if (!course)
+        return res.status(404).json({ message: 'Course not found' });
+    try {
+        const enrollment = await prisma_1.prisma.enrollment.create({
+            data: {
+                userId,
+                courseId,
+                completedAt: completedAt ? new Date(completedAt) : null,
+            },
+        });
+        res.status(201).json({ message: 'Enrollment created successfully', enrollment });
+    }
+    catch (error) {
+        if (error instanceof client_1.Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+            return res.status(409).json({ message: 'User is already enrolled in this course' });
+        }
+        throw error;
+    }
+}));
+router.put('/enrollments/:id', (0, auth_1.requireRole)('ADMIN'), (0, auth_1.requirePermission)('create:enrollment'), (0, validate_1.validate)(enrollmentSchema), (0, asyncHandler_1.asyncHandler)(async (req, res) => {
+    const id = (0, permissions_1.parseId)(req.params.id);
+    if (!id)
+        return res.status(400).json({ message: 'Invalid enrollment id' });
+    const existing = await prisma_1.prisma.enrollment.findUnique({ where: { id } });
+    if (!existing)
+        return res.status(404).json({ message: 'Enrollment not found' });
+    const { userId, courseId, completedAt } = req.body;
+    const [user, course] = await Promise.all([
+        prisma_1.prisma.user.findUnique({ where: { id: userId }, select: { id: true } }),
+        prisma_1.prisma.course.findUnique({ where: { id: courseId }, select: { id: true } }),
+    ]);
+    if (!user)
+        return res.status(404).json({ message: 'User not found' });
+    if (!course)
+        return res.status(404).json({ message: 'Course not found' });
+    try {
+        const enrollment = await prisma_1.prisma.enrollment.update({
+            where: { id },
+            data: {
+                userId,
+                courseId,
+                completedAt: completedAt ? new Date(completedAt) : null,
+            },
+        });
+        res.json({ message: 'Enrollment updated successfully', enrollment });
+    }
+    catch (error) {
+        if (error instanceof client_1.Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+            return res.status(409).json({ message: 'User is already enrolled in this course' });
+        }
+        throw error;
+    }
+}));
+router.delete('/enrollments/:id', (0, auth_1.requireRole)('ADMIN'), (0, auth_1.requirePermission)('delete:enrollment'), (0, asyncHandler_1.asyncHandler)(async (req, res) => {
+    const id = (0, permissions_1.parseId)(req.params.id);
+    if (!id)
+        return res.status(400).json({ message: 'Invalid enrollment id' });
+    const existing = await prisma_1.prisma.enrollment.findUnique({ where: { id } });
+    if (!existing)
+        return res.status(404).json({ message: 'Enrollment not found' });
+    await prisma_1.prisma.enrollment.delete({ where: { id } });
+    res.json({ message: 'Enrollment deleted successfully' });
 }));
 /**
  * @openapi

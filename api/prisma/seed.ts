@@ -245,7 +245,7 @@ async function main() {
     { name: 'Mia Clark', email: 'mia@example.com' },
   ];
 
-  const students = [];
+  const students: Array<{ id: number }> = [];
 
   for (const student of studentData) {
     const user = await prisma.user.upsert({
@@ -440,7 +440,7 @@ async function main() {
     },
   ] as const;
 
-  const courses = [];
+  const courses: Array<{ id: number }> = [];
 
   for (const data of courseData) {
     const course = await prisma.course.upsert({
@@ -614,6 +614,25 @@ async function main() {
     }
   }
 
+  // --------------------------------------------------
+  // 10. ENROLLMENTS (15 ENROLLMENTS)
+  // --------------------------------------------------
+
+  const enrollmentData = Array.from({ length: 15 }, (_, index) => ({
+    userId: students[index % students.length].id,
+    courseId:
+      courses[(index + Math.floor(index / students.length)) % courses.length].id,
+    completedAt:
+      index % 4 === 0
+        ? new Date(Date.UTC(2026, 0, 1 + index))
+        : null,
+  }));
+
+  await prisma.enrollment.createMany({
+    data: enrollmentData,
+    skipDuplicates: true,
+  });
+
   console.log('-----------------------------------');
   console.log('LMS database seeded successfully!');
   console.log('-----------------------------------');
@@ -625,6 +644,7 @@ async function main() {
   console.log('Modules: 20');
   console.log('Lessons: 60');
   console.log('Sections: 20');
+  console.log('Enrollments: 15');
   console.log('Default password: Password@123');
   console.log('-----------------------------------');
 }

@@ -184,6 +184,14 @@ export type AdminEnrollmentList = {
   enrollments: AdminEnrollment[];
 };
 
+export type AdminUser = {
+  id: number;
+  name: string;
+  email: string;
+  role: 'ADMIN' | 'INSTRUCTOR' | 'STUDENT';
+  createdAt: string;
+};
+
 export type AdminCourse = {
   id: number;
   title: string;

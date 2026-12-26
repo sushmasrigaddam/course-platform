@@ -251,3 +251,22 @@ export type AdminCourseDetail = AdminCourse & {
   sections: Array<{ id: number; title: string; position: number; courseId: number }>;
   modules: AdminModule[];
 };
+
+export type AdminRole = {
+  id: number;
+  name: string;
+  description: string | null;
+  isSystem: boolean;
+  permissions: AdminPermissionSummary[];
+};
+
+export type AdminPermissionSummary = {
+  id: number;
+  key: string;
+  description: string | null;
+  isSystem: boolean;
+};
+
+export type AdminPermission = AdminPermissionSummary & {
+  roles: Array<{ id: number; name: string }>;
+};

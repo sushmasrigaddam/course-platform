@@ -78,6 +78,28 @@ export async function getAdminCategories(token: string): Promise<CategorySummary
     return body as CategorySummary[];
 }
 
+export async function createAdminCategory(token: string, input: { name: string; slug?: string }): Promise<CategorySummary> {
+    const body = await requestJson(token, '/admin/categories', {
+        method: 'POST',
+        body: JSON.stringify(input),
+    });
+    if (!isRecord(body) || !isRecord(body.category)) throw new Error('Categories API returned an unexpected response.');
+    return body.category as unknown as CategorySummary;
+}
+
+export async function updateAdminCategory(token: string, id: number, input: { name?: string; slug?: string }): Promise<CategorySummary> {
+    const body = await requestJson(token, `/admin/categories/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(input),
+    });
+    if (!isRecord(body) || !isRecord(body.category)) throw new Error('Categories API returned an unexpected response.');
+    return body.category as unknown as CategorySummary;
+}
+
+export async function deleteAdminCategory(token: string, id: number): Promise<void> {
+    await requestJson(token, `/admin/categories/${id}`, { method: 'DELETE' });
+}
+
 export async function createAdminCourse(token: string, input: CourseInput): Promise<AdminCourse> {
     return await requestJson(token, '/admin/courses', {
         method: 'POST',
